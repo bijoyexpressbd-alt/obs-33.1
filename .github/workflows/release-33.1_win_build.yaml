@@ -39,11 +39,11 @@ jobs:
       run:
         shell: pwsh
     steps:
-      - name: Checkout release/33.1
+      - name: Checkout requested branch
         if: ${{ inputs.architecture == 'both' || inputs.architecture == matrix.architecture }}
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
-          ref: main
+          ref: ${{ github.ref }}
           submodules: recursive
           fetch-depth: 0
 

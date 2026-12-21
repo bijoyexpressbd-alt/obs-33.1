@@ -44,16 +44,20 @@ function Package {
 
     Install-BuildDependencies -WingetFile "${ScriptHome}/.Wingetfile"
 
-    $GitDescription = Invoke-External git describe --tags --long
-    $Tokens = ($GitDescription -split '-')
-    $CommitVersion = $Tokens[0..$($Tokens.Count - 3)] -join '-'
-    $CommitHash = $($Tokens[-1]).SubString(1)
-    $CommitDistance = $Tokens[-2]
+    $GitDescription = Invoke-External git describe --tags --long --always
+    if ( $GitDescription -match '^(?<version>.+)-(?<distance>\d+)-g(?<hash>[0-9a-f]+)$' ) {
+        $CommitVersion = $Matches.version
+        $CommitHash = $Matches.hash
+        $CommitDistance = [int] $Matches.distance
 
-    if ( $CommitDistance -gt 0 ) {
-        $OutputName = "obs-studio-${CommitVersion}-${CommitHash}"
+        if ( $CommitDistance -gt 0 ) {
+            $OutputName = "obs-studio-${CommitVersion}-${CommitHash}"
+        } else {
+            $OutputName = "obs-studio-${CommitVersion}"
+        }
     } else {
-        $OutputName = "obs-studio-${CommitVersion}"
+        $OutputName = $null
+        Write-Warning 'No Git tag found; keeping the CPack-generated package filename.'
     }
 
     $CpackArgs = @(
@@ -71,7 +75,13 @@ function Package {
     cpack @CpackArgs
 
     $Package = Get-ChildItem -filter "obs-studio-*-windows-${Target}.zip" -File
-    Move-Item -Path $Package -Destination "${OutputName}-windows-${Target}.zip"
+    if ( ! $Package ) {
+        throw "CPack did not produce a Windows ${Target} package."
+    }
+
+    if ( $OutputName ) {
+        Move-Item -Path $Package -Destination "${OutputName}-windows-${Target}.zip"
+    }
 
     Pop-Location -Stack PackageTemp
 }
