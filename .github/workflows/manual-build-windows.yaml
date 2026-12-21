@@ -1,4 +1,5 @@
 name: Manual Windows Build
+run-name: ${{ github.ref_name }}_win_build
 
 on:
   workflow_dispatch:
